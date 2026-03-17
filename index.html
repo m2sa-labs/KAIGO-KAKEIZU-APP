@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>介護家系図メーカー v1</title>
+  <title>家系図プレビュー</title>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
-      background: #f5f5f5;
+      background: #f3f4f6;
       color: #222;
     }
     .app {
@@ -18,9 +18,11 @@
       padding: 20px;
     }
     h1 {
-      margin: 0 0 20px;
-      font-size: 28px;
-    }
+  margin: 0 0 20px;
+  font-size: 28px;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+}
     .layout {
       display: grid;
       grid-template-columns: 420px 1fr;
@@ -28,11 +30,12 @@
       align-items: start;
     }
     .panel {
-      background: #fff;
-      border-radius: 16px;
-      padding: 18px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
-    }
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+  border: 1px solid #e5e7eb;
+}
     .section {
       border: 1px solid #ddd;
       border-radius: 12px;
@@ -74,12 +77,13 @@
       margin-bottom: 0;
     }
     .child-card {
-      border: 1px solid #ddd;
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 12px;
-      background: #fafafa;
-    }
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+  background: transparent;
+  box-shadow: none;
+}
     .child-top {
       display: flex;
       justify-content: space-between;
@@ -93,18 +97,22 @@
       margin-top: 12px;
     }
     button {
-      border: none;
-      background: #222;
-      color: #fff;
-      border-radius: 12px;
-      padding: 12px 16px;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-    }
+  background: #111827;
+  color: #fff;
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+button:hover {
+  background: #374151;
+}
     button.sub {
-      background: #666;
-    }
+  background: #6b7280;
+}
     button.light {
       background: #e8e8e8;
       color: #222;
@@ -143,16 +151,12 @@
 </head>
 <body>
   <div class="app">
-    <h1>介護家系図メーカー v1</h1>
+    <h1>家族構成シート</h1>
 
     <div class="layout">
       <div class="panel">
         <div class="section">
           <h2>本人</h2>
-          <div class="field">
-            <label for="mainName">名前</label>
-            <input id="mainName" type="text" value="" />
-          </div>
           <div class="field">
             <label>性別</label>
             <div class="inline">
@@ -191,10 +195,6 @@
           </div>
 
           <div id="spouseFields">
-            <div class="field">
-              <label for="spouseName">名前</label>
-              <input id="spouseName" type="text" value="" placeholder="配偶者名" />
-            </div>
             <div class="field">
               <label>性別</label>
               <div class="inline">
@@ -258,22 +258,6 @@
       <div class="child-top">
         <strong>子ども ${childCount}</strong>
         <button type="button" class="light remove-child">削除</button>
-      </div>
-
-      <div class="field">
-        <label>続柄</label>
-        <select class="childRelation">
-          <option ${data.relation === '長男' ? 'selected' : ''}>長男</option>
-          <option ${data.relation === '長女' ? 'selected' : ''}>長女</option>
-          <option ${data.relation === '次男' ? 'selected' : ''}>次男</option>
-          <option ${data.relation === '次女' ? 'selected' : ''}>次女</option>
-          <option ${data.relation === '子' ? 'selected' : ''}>子</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label>名前</label>
-        <input class="childName" type="text" value="${data.name || ''}" placeholder="子どもの名前" />
       </div>
 
       <div class="field">
@@ -445,8 +429,6 @@ updateChildCityOther();
       }
 
      return {
-  relation: card.querySelector('.childRelation').value,
-  name: card.querySelector('.childName').value,
   gender: getRadioValue(`childGender${id}`),
   alive: getRadioValue(`childAlive${id}`),
   city: card.querySelector('.childCitySelect').value === 'other'
@@ -461,14 +443,13 @@ updateChildCityOther();
 
     return {
       main: {
-        name: document.getElementById('mainName').value,
         gender: getRadioValue('mainGender'),
         city: document.getElementById('mainCitySelect').value === 'other'
   ? document.getElementById('mainCityOther').value
   : document.getElementById('mainCitySelect').value
       },
       spouse: hasSpouse ? {
-        name: document.getElementById('spouseName').value,
+        
         gender: getRadioValue('spouseGender'),
         alive: getRadioValue('spouseAlive'),
         memo: document.getElementById('spouseMemo').value
@@ -483,7 +464,7 @@ updateChildCityOther();
     const fill = person.alive === 'dead' ? '#7d7d7d' : '#ffffff';
     const stroke = '#222';
     const nameY = y + 46;
-    const cityY = y + 74;
+    const cityY = options.isMain ? y + 48 : y + 40;
 
     if (options.isMain) {
       if (gender === 'male') {
@@ -546,17 +527,6 @@ updateChildCityOther();
       svg.appendChild(circle);
     }
 
-    if (person.name) {
-      const nameText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      nameText.setAttribute('x', x);
-      nameText.setAttribute('y', nameY);
-      nameText.setAttribute('text-anchor', 'middle');
-      nameText.setAttribute('font-size', '18');
-      nameText.setAttribute('font-weight', '700');
-      nameText.textContent = person.name;
-      svg.appendChild(nameText);
-    }
-
     if (person.city) {
       const cityText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
       cityText.setAttribute('x', x);
@@ -570,10 +540,10 @@ updateChildCityOther();
     if (person.memo) {
       const memoText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
       memoText.setAttribute('x', x);
-      memoText.setAttribute('y', y - 40);
+      memoText.setAttribute('y', y + 48);
       memoText.setAttribute('text-anchor', 'middle');
       memoText.setAttribute('font-size', '16');
-      memoText.setAttribute('font-weight', '700');
+      memoText.setAttribute('font-weight', '400');
       memoText.textContent = person.memo;
       svg.appendChild(memoText);
     }
@@ -648,8 +618,8 @@ updateChildCityOther();
 
     const mainY = 90;
     const spouseY = 90;
-    const mainX = 320;
-const spouseX = 560;
+    const mainX = 380;
+const spouseX = 520;
 
     if (data.spouse) {
   drawPerson(treeSvg, spouseX, spouseY, data.spouse);
@@ -660,10 +630,10 @@ const spouseX = 560;
 
     if (data.children.length > 0) {
   const centerX = data.spouse ? (spouseX + mainX) / 2 : mainX;
-  const childY = data.children.length === 1 ? 285 : 320;
-const jointY = data.children.length === 1 ? 250 : 245;
+  const childY = data.children.length === 1 ? 210 : 250;
+const jointY = data.children.length === 1 ? 165 : 185;
 
-  drawLine(treeSvg, centerX, mainY, centerX, jointY, 4);
+ drawLine(treeSvg, centerX, mainY, centerX, jointY, 4);
 
   const spacing = data.children.length === 1 ? 0 : 180;
   const startX = centerX - ((data.children.length - 1) * spacing) / 2;
@@ -679,20 +649,11 @@ const jointY = data.children.length === 1 ? 250 : 245;
     drawLine(treeSvg, x, jointY, x, childY - 21, 4);
     drawPerson(treeSvg, x, childY, child);
 
-        if (child.relation) {
-          const relationText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-          relationText.setAttribute('x', x);
-          relationText.setAttribute('y', childY - 42);
-          relationText.setAttribute('text-anchor', 'middle');
-          relationText.setAttribute('font-size', '14');
-          relationText.textContent = child.relation;
-          treeSvg.appendChild(relationText);
-        }
 
         if (child.hasFamily === 'yes') {
-          const familyY = childY + 8;
+          const familyY = childY - 2;
           const partnerX = x + 78;
-          const partnerY = familyY - 8;
+          const partnerY = familyY - 0;
 
           if (child.hasSpouse === 'yes') {
             const partner = {
