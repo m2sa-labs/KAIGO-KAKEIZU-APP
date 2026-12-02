@@ -9,8 +9,8 @@
     body {
       margin: 0;
       font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
-      background: #f3f4f6;
-      color: #222;
+      background: #f7f3ec;
+      color: #514438;
     }
     .app {
       max-width: 1200px;
@@ -33,11 +33,11 @@
   background: #ffffff;
   border-radius: 18px;
   padding: 20px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.08);
-  border: 1px solid #e5e7eb;
+  box-shadow: none;
+  border: 1px solid #e5dace;
 }
     .section {
-      border: 1px solid #ddd;
+      border: 1px solid #e2d5c5;
       border-radius: 12px;
       padding: 14px;
       margin-bottom: 16px;
@@ -58,7 +58,7 @@
     input[type="text"], select {
       width: 100%;
       padding: 10px 12px;
-      border: 1px solid #bbb;
+      border: 1px solid #cbb9a5;
       border-radius: 10px;
       font-size: 15px;
       background: #fff;
@@ -77,7 +77,7 @@
       margin-bottom: 0;
     }
     .child-card {
-  border: 1px solid #e5e7eb;
+  border: 1px solid #e5dace;
   border-radius: 12px;
   padding: 12px;
   margin-bottom: 12px;
@@ -97,26 +97,30 @@
       margin-top: 12px;
     }
     button {
-  background: #111827;
+  background: #79624e;
   color: #fff;
   border-radius: 12px;
   padding: 12px 16px;
   font-size: 15px;
   font-weight: 700;
+  border: 1px solid transparent;
   cursor: pointer;
   transition: 0.2s;
 }
 
 button:hover {
-  background: #374151;
+  background: #634e3c;
 }
     button.sub {
-  background: #6b7280;
+  background: #8a725b;
 }
     button.light {
-      background: #e8e8e8;
-      color: #222;
+      background: #f2e9dd;
+      color: #514438;
+      border-color: #d9c9b6;
     }
+    button.sub:hover { background: #79624e; }
+    button.light:hover { background: #e9ddcd; }
     .preview-head {
       display: flex;
       justify-content: space-between;
@@ -127,31 +131,77 @@ button:hover {
     }
     .preview-wrap {
       background: #fff;
-      border: 1px solid #ddd;
+      border: 1px solid #e2d5c5;
       border-radius: 12px;
       overflow: auto;
       padding: 10px;
     }
     svg {
   width: 100%;
-  min-height: 820px;
+  min-height: 0;
+  height: 100%;
   background: #fff;
   display: block;
 }
     .note {
       margin-top: 12px;
       font-size: 13px;
-      color: #666;
+      color: #817263;
       line-height: 1.6;
     }
+    .preview-panel {
+      position: sticky;
+      top: 16px;
+      max-height: calc(100dvh - 32px);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .preview-wrap {
+      height: clamp(180px, calc(100dvh - 260px), 820px);
+      min-height: 0;
+      flex-shrink: 1;
+    }
+    .preview-head, .preview-panel > .note { flex-shrink: 0; }
     @media (max-width: 900px) {
+      .preview-panel { position: static; max-height: none; }
+      .preview-wrap { height: 420px; }
       .layout { grid-template-columns: 1fr; }
     }
-  </style>
+      input[type="radio"], input[type="checkbox"] {
+      accent-color: #8a725b;
+      cursor: pointer;
+    }
+    input[type="text"], select, button { font-family: inherit; }
+    input[type="text"], select { color: #514438; }
+    input[type="text"]::placeholder { color: #998b7c; }
+    input:focus-visible, select:focus-visible, button:focus-visible {
+      outline: 2px solid #8a725b;
+      outline-offset: 3px;
+    }
+    .note strong { color: #79624e; }
+    .person-heading {
+      display: flex;
+      align-items: center;
+      column-gap: 24px;
+      row-gap: 8px;
+      flex-wrap: wrap;
+    }
+    .section > .person-heading { margin-bottom: 12px; }
+    .person-heading h2 { margin: 0; }
+    .kp-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 14px;
+      font-weight: 400;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+</style>
 </head>
 <body>
   <div class="app">
-    <h1>家族構成シート</h1>
 
     <div class="layout">
       <div class="panel">
@@ -174,6 +224,9 @@ button:hover {
     <option value="武豊町">武豊町</option>
     <option value="美浜町">美浜町</option>
     <option value="南知多町">南知多町</option>
+    <option value="大府市">大府市</option>
+    <option value="知多市">知多市</option>
+    <option value="東浦町">東浦町</option>
     <option value="other">その他</option>
   </select>
 </div>
@@ -185,7 +238,7 @@ button:hover {
         </div>
 
         <div class="section">
-          <h2>配偶者</h2>
+          <div class="person-heading"><h2>配偶者</h2><label class="kp-toggle" id="spouseKPLabel"><input type="checkbox" id="spouseKP"> KP</label></div>
           <div class="field">
             <label>配偶者</label>
             <div class="inline">
@@ -223,21 +276,21 @@ button:hover {
         </div>
       </div>
 
-      <div class="panel">
+      <div class="panel preview-panel">
         <div class="preview-head">
           <h2 style="margin:0;">家系図プレビュー</h2>
           <div class="btn-row" style="margin-top:0;">
             <button type="button" id="downloadBtn">PNG保存</button>
-            <button type="button" class="light" id="sampleBtn">サンプル入力</button>
           </div>
         </div>
         <div class="preview-wrap">
           <svg id="treeSvg" viewBox="0 0 900 900" xmlns="http://www.w3.org/2000/svg"></svg>
         </div>
         <div class="note">
-          v1では「本人・配偶者・子ども」まで対応。<br>
-          本人＝二重丸、男性＝四角、女性＝丸、死亡＝塗りつぶしで表示します。<br>
-          同居囲みはまだ入れていません。あとで追加しやすい形にしてあります。
+          <strong>2026.12.2 new!</strong><br>
+          ・市町村（大府市・知多市・東浦町）を追加しました<br>
+          ・KP（キーパーソン）を表示できるようになりました<br>
+          ・画面表示を見やすくしました
         </div>
       </div>
     </div>
@@ -249,6 +302,8 @@ button:hover {
 
   function addChild(data = {}) {
     childCount += 1;
+    const childId = childCount;
+    const grandState = [];
 
     const child = document.createElement('div');
     child.className = 'child-card';
@@ -256,7 +311,7 @@ button:hover {
 
     child.innerHTML = `
       <div class="child-top">
-        <strong>子ども ${childCount}</strong>
+        <div class="person-heading"><strong>子ども ${childCount}</strong><label class="kp-toggle"><input type="checkbox" class="childKP" ${data.kp ? 'checked' : ''}> KP</label></div>
         <button type="button" class="light remove-child">削除</button>
       </div>
 
@@ -277,24 +332,15 @@ button:hover {
       </div>
 
       <div class="field">
-        <label>世帯</label>
+        <label>配偶者</label>
         <div class="inline">
-          <label><input type="radio" name="childHasFamily${childCount}" value="no" ${data.hasFamily !== 'yes' ? 'checked' : ''}> 無</label>
-          <label><input type="radio" name="childHasFamily${childCount}" value="yes" ${data.hasFamily === 'yes' ? 'checked' : ''}> 有</label>
+          <label><input type="radio" name="childSpouse${childId}" value="no" ${data.hasSpouse !== 'yes' ? 'checked' : ''}> 無</label>
+          <label><input type="radio" name="childSpouse${childId}" value="yes" ${data.hasSpouse === 'yes' ? 'checked' : ''}> 有</label>
         </div>
       </div>
-
       <div class="childFamilyFields" style="display:none;">
         <div class="field">
-          <label>配偶者</label>
-          <div class="inline">
-            <label><input type="radio" name="childSpouse${childCount}" value="no" ${data.hasSpouse !== 'yes' ? 'checked' : ''}> 無</label>
-            <label><input type="radio" name="childSpouse${childCount}" value="yes" ${data.hasSpouse === 'yes' ? 'checked' : ''}> 有</label>
-          </div>
-        </div>
-
-        <div class="field">
-          <label>子ども</label>
+          <label>孫の人数</label>
           <select class="childGrandChildrenCount">
             <option value="0" ${(data.childrenCount || 0) === 0 ? 'selected' : ''}>0人</option>
             <option value="1" ${(data.childrenCount || 0) === 1 ? 'selected' : ''}>1人</option>
@@ -318,13 +364,16 @@ button:hover {
     <option value="武豊町" ${(data.city || '') === '武豊町' ? 'selected' : ''}>武豊町</option>
     <option value="美浜町" ${(data.city || '') === '美浜町' ? 'selected' : ''}>美浜町</option>
     <option value="南知多町" ${(data.city || '') === '南知多町' ? 'selected' : ''}>南知多町</option>
-    <option value="other" ${data.city && !['半田市','常滑市','阿久比町','武豊町','美浜町','南知多町'].includes(data.city) ? 'selected' : ''}>その他</option>
+    <option value="大府市" ${(data.city || '') === '大府市' ? 'selected' : ''}>大府市</option>
+    <option value="知多市" ${(data.city || '') === '知多市' ? 'selected' : ''}>知多市</option>
+    <option value="東浦町" ${(data.city || '') === '東浦町' ? 'selected' : ''}>東浦町</option>
+    <option value="other" ${data.city && !['半田市','常滑市','阿久比町','武豊町','美浜町','南知多町','大府市','知多市','東浦町'].includes(data.city) ? 'selected' : ''}>その他</option>
   </select>
 </div>
 
-<div class="field childCityOtherField" style="display:${data.city && !['半田市','常滑市','阿久比町','武豊町','美浜町','南知多町'].includes(data.city) ? 'block' : 'none'};">
+<div class="field childCityOtherField" style="display:${data.city && !['半田市','常滑市','阿久比町','武豊町','美浜町','南知多町','大府市','知多市','東浦町'].includes(data.city) ? 'block' : 'none'};">
   <label>その他の市町村</label>
-  <input class="childCityOther" type="text" value="${data.city && !['半田市','常滑市','阿久比町','武豊町','美浜町','南知多町'].includes(data.city) ? data.city : ''}" placeholder="市町村名を入力" />
+  <input class="childCityOther" type="text" value="${data.city && !['半田市','常滑市','阿久比町','武豊町','美浜町','南知多町','大府市','知多市','東浦町'].includes(data.city) ? data.city : ''}" placeholder="市町村名を入力" />
 </div>
     `;
 
@@ -351,8 +400,8 @@ updateChildCityOther();
     });
 
     const familyFields = child.querySelector('.childFamilyFields');
-    const familyYes = child.querySelector(`input[name="childHasFamily${childCount}"][value="yes"]`);
-    const familyNo = child.querySelector(`input[name="childHasFamily${childCount}"][value="no"]`);
+    const familyYes = child.querySelector(`input[name="childSpouse${childId}"][value="yes"]`);
+    const familyNo = child.querySelector(`input[name="childSpouse${childId}"][value="no"]`);
     const grandChildrenCountSelect = child.querySelector('.childGrandChildrenCount');
     const grandChildrenGenderArea = child.querySelector('.grandChildrenGenderArea');
 
@@ -362,18 +411,21 @@ updateChildCityOther();
 
     function updateGrandChildrenGenderFields() {
       const count = Number(grandChildrenCountSelect.value || 0);
+      grandChildrenGenderArea.querySelectorAll('.field').forEach((field, i) => {
+        grandState[i] = {gender: field.querySelector('input[type="radio"]:checked')?.value || 'female'};
+      });
       const saved = data.grandChildrenGenders || [];
       grandChildrenGenderArea.innerHTML = '';
 
       for (let i = 1; i <= count; i++) {
-        const gender = String(saved[i - 1] || 'female').trim().toLowerCase();
+        const gender = String(grandState[i - 1]?.gender || saved[i - 1] || 'female').trim().toLowerCase();
         const field = document.createElement('div');
         field.className = 'field';
         field.innerHTML = `
           <label>孫${i}の性別</label>
           <div class="inline">
-            <label><input type="radio" name="grandGender${childCount}_${i}" value="male" ${gender === 'male' ? 'checked' : ''}> 男</label>
-            <label><input type="radio" name="grandGender${childCount}_${i}" value="female" ${gender === 'female' ? 'checked' : ''}> 女</label>
+            <label><input type="radio" name="grandGender${childId}_${i}" value="male" ${gender === 'male' ? 'checked' : ''}> 男</label>
+            <label><input type="radio" name="grandGender${childId}_${i}" value="female" ${gender === 'female' ? 'checked' : ''}> 女</label>
           </div>
         `;
         grandChildrenGenderArea.appendChild(field);
@@ -429,12 +481,12 @@ updateChildCityOther();
       }
 
      return {
+  kp: card.querySelector('.childKP').checked,
   gender: getRadioValue(`childGender${id}`),
   alive: getRadioValue(`childAlive${id}`),
   city: card.querySelector('.childCitySelect').value === 'other'
   ? card.querySelector('.childCityOther').value
   : card.querySelector('.childCitySelect').value,
-  hasFamily: getRadioValue(`childHasFamily${id}`),
   hasSpouse: card.querySelector(`input[name="childSpouse${id}"]:checked`)?.value || 'no',
   childrenCount: grandChildrenCount,
   grandChildrenGenders: grandChildrenGenders
@@ -450,6 +502,7 @@ updateChildCityOther();
       },
       spouse: hasSpouse ? {
         
+        kp: document.getElementById('spouseKP').checked,
         gender: getRadioValue('spouseGender'),
         alive: getRadioValue('spouseAlive'),
         memo: document.getElementById('spouseMemo').value
@@ -527,6 +580,8 @@ updateChildCityOther();
       svg.appendChild(circle);
     }
 
+    if (person.kp) drawKP(svg, x, y, person.alive === 'dead');
+
     if (person.city) {
       const cityText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
       cityText.setAttribute('x', x);
@@ -549,7 +604,21 @@ updateChildCityOther();
     }
   }
 
-  function drawGrandChild(svg, x, y, gender) {
+  function drawKP(svg, x, y, dead = false, small = false) {
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', x);
+    text.setAttribute('y', y);
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('dominant-baseline', 'central');
+    text.setAttribute('font-family', 'sans-serif');
+    text.setAttribute('font-size', small ? '16' : '18');
+    text.setAttribute('font-weight', '700');
+    text.setAttribute('fill', dead ? '#fff' : '#222');
+    text.textContent = 'KP';
+    svg.appendChild(text);
+  }
+
+  function drawGrandChild(svg, x, y, gender, kp = false) {
     const ns = 'http://www.w3.org/2000/svg';
     const g = String(gender || '').trim().toLowerCase();
 
@@ -573,6 +642,7 @@ updateChildCityOther();
       circle.setAttribute('stroke-width', '4');
       svg.appendChild(circle);
     }
+    if (kp) drawKP(svg, x, y, false, true);
   }
 
   function drawLine(svg, x1, y1, x2, y2, width = 4) {
@@ -650,7 +720,7 @@ const jointY = data.children.length === 1 ? 165 : 185;
     drawPerson(treeSvg, x, childY, child);
 
 
-        if (child.hasFamily === 'yes') {
+        if (child.hasSpouse === 'yes') {
           const familyY = childY - 2;
           const partnerX = x + 78;
           const partnerY = familyY - 0;
@@ -692,6 +762,10 @@ const jointY = data.children.length === 1 ? 165 : 185;
       
       });
     }
+    const bounds = treeSvg.getBBox();
+    if (bounds.width && bounds.height) {
+      treeSvg.setAttribute('viewBox', `${bounds.x - 50} ${bounds.y - 50} ${bounds.width + 100} ${bounds.height + 100}`);
+    }
   }
 function updateMainCityOther() {
   const select = document.getElementById('mainCitySelect');
@@ -703,41 +777,8 @@ function updateMainCityOther() {
   function updateSpouseVisibility() {
     const hasSpouse = getRadioValue('hasSpouse');
     document.getElementById('spouseFields').style.display = hasSpouse === 'yes' ? 'block' : 'none';
+    document.getElementById('spouseKPLabel').style.display = hasSpouse === 'yes' ? 'inline-flex' : 'none';
     renderTree();
-  }
-
-  function loadSample() {
-    document.getElementById('mainName').value = '名前';
-    document.querySelector('input[name="mainGender"][value="female"]').checked = true;
-    document.getElementById('mainCitySelect').value = '';
-document.getElementById('mainCityOther').value = '';
-
-    document.querySelector('input[name="hasSpouse"][value="yes"]').checked = true;
-    document.getElementById('spouseName').value = '';
-    document.querySelector('input[name="spouseGender"][value="male"]').checked = true;
-    document.querySelector('input[name="spouseAlive"][value="dead"]').checked = true;
-    document.getElementById('spouseMemo').value = '6年前に他界';
-
-    childrenArea.innerHTML = '';
-    childCount = 0;
-
-    addChild({
-      relation: '長男',
-      name: '名前',
-      gender: 'male',
-      alive: 'alive',
-      city: '',
-      hasFamily: 'yes',
-      hasSpouse: 'yes',
-      childrenCount: 2,
-      grandChildrenGenders: ['male', 'female']
-    });
-
-    addChild({ relation: '長女', name: '', gender: 'female', alive: 'alive', city: '' });
-    addChild({ relation: '次女', name: '', gender: 'female', alive: 'dead', city: '' });
-
-    updateSpouseVisibility();
-    updateMainCityOther();
   }
 
 function downloadPng() {
@@ -783,7 +824,6 @@ function downloadPng() {
 
   document.getElementById('addChildBtn').addEventListener('click', () => addChild());
   document.getElementById('downloadBtn').addEventListener('click', downloadPng);
-  document.getElementById('sampleBtn').addEventListener('click', loadSample);
 
   document.querySelectorAll('input, select').forEach(el => {
     el.addEventListener('input', renderTree);
@@ -804,3 +844,5 @@ document.getElementById('mainCityOther').addEventListener('input', renderTree);
   updateSpouseVisibility();
 </script>
   
+</body>
+</html>
