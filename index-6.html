@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>家系図プレビュー</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: #f7f3ec;
+      color: #514438;
+    }
+    .app {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    h1 {
+  margin: 0 0 20px;
+  font-size: 28px;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+}
+    .layout {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .panel {
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: none;
+  border: 1px solid #e5dace;
+}
+    .section {
+      border: 1px solid #e2d5c5;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .section h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+    .field {
+      margin-bottom: 10px;
+    }
+    .field label {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    input[type="text"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbb9a5;
+      border-radius: 10px;
+      font-size: 15px;
+      background: #fff;
+    }
+    .inline {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .inline label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 400;
+      margin-bottom: 0;
+    }
+    .child-card {
+  border: 1px solid #e5dace;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+  background: transparent;
+  box-shadow: none;
+}
+    .child-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    button {
+  background: #79624e;
+  color: #fff;
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 15px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+button:hover {
+  background: #634e3c;
+}
+    button.sub {
+  background: #8a725b;
+}
+    button.light {
+      background: #f2e9dd;
+      color: #514438;
+      border-color: #d9c9b6;
+    }
+    button.sub:hover { background: #79624e; }
+    button.light:hover { background: #e9ddcd; }
+    .preview-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .preview-wrap {
+      background: #fff;
+      border: 1px solid #e2d5c5;
+      border-radius: 12px;
+      overflow: auto;
+      padding: 10px;
+    }
+    svg {
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  background: #fff;
+  display: block;
+}
+    .note {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #817263;
+      line-height: 1.6;
+    }
+    .preview-panel {
+      position: sticky;
+      top: 16px;
+      max-height: calc(100dvh - 32px);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .preview-wrap {
+      height: clamp(180px, calc(100dvh - 260px), 820px);
+      min-height: 0;
+      flex-shrink: 1;
+    }
+    .preview-head, .preview-panel > .note { flex-shrink: 0; }
+    @media (max-width: 900px) {
+      .preview-panel { position: static; max-height: none; }
+      .preview-wrap { height: 420px; }
+      .layout { grid-template-columns: 1fr; }
+    }
+      input[type="radio"], input[type="checkbox"] {
+      accent-color: #8a725b;
+      cursor: pointer;
+    }
+    input[type="text"], select, button { font-family: inherit; }
+    input[type="text"], select { color: #514438; }
+    input[type="text"]::placeholder { color: #998b7c; }
+    input:focus-visible, select:focus-visible, button:focus-visible {
+      outline: 2px solid #8a725b;
+      outline-offset: 3px;
+    }
+    .note strong { color: #79624e; }
+    .person-heading {
+      display: flex;
+      align-items: center;
+      column-gap: 24px;
+      row-gap: 8px;
+      flex-wrap: wrap;
+    }
+    .section > .person-heading { margin-bottom: 12px; }
+    .person-heading h2 { margin: 0; }
+    .kp-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 14px;
+      font-weight: 400;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+</style>
+</head>
+<body>
+  <div class="app">
+
+    <div class="layout">
+      <div class="panel">
+        <div class="section">
+          <h2>本人</h2>
+          <div class="field">
+            <label>性別</label>
+            <div class="inline">
+              <label><input type="radio" name="mainGender" value="female" checked /> 女性</label>
+              <label><input type="radio" name="mainGender" value="male" /> 男性</label>
+            </div>
+          </div>
+          <div class="field">
+  <label for="mainCitySelect">市町村</label>
+  <select id="mainCitySelect">
+    <option value="">選択してください</option>
+    <option value="半田市">半田市</option>
+    <option value="常滑市">常滑市</option>
+    <option value="阿久比町">阿久比町</option>
+    <option value="武豊町">武豊町</option>
+    <option value="美浜町">美浜町</option>
+    <option value="南知多町">南知多町</option>
+    <option value="大府市">大府市</option>
+    <option value="知多市">知多市</option>
+    <option value="東浦町">東浦町</option>
+    <option value="other">その他</option>
+  </select>
+</div>
+
+<div class="field" id="mainCityOtherField" style="display:none;">
+  <label for="mainCityOther">その他の市町村</label>
+  <input id="mainCityOther" type="text" value="" placeholder="市町村名を入力" />
+</div>
+        </div>
+
+        <div class="section">
+          <div class="person-heading"><h2>配偶者</h2><label class="kp-toggle" id="spouseKPLabel"><input type="checkbox" id="spouseKP"> KP</label></div>
+          <div class="field">
+            <label>配偶者</label>
+            <div class="inline">
+              <label><input type="radio" name="hasSpouse" value="yes" checked /> 有</label>
+              <label><input type="radio" name="hasSpouse" value="no" /> 無</label>
+            </div>
+          </div>
+
+          <div id="spouseFields">
+            <div class="field">
+              <label>性別</label>
+              <div class="inline">
+                <label><input type="radio" name="spouseGender" value="male" checked /> 男性</label>
+                <label><input type="radio" name="spouseGender" value="female" /> 女性</label>
+              </div>
+            </div>
+            <div class="field">
+              <label>生死</label>
+              <div class="inline">
+                <label><input type="radio" name="spouseAlive" value="alive" checked /> 存命</label>
+                <label><input type="radio" name="spouseAlive" value="dead" /> 死亡</label>
+              </div>
+            </div>
+            <div class="field">
+              <label for="spouseMemo">補足</label>
+              <input id="spouseMemo" type="text" value="" placeholder="例：6年前に他界" />
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>子ども</h2>
+          <div id="childrenArea"></div>
+          <button type="button" class="sub" id="addChildBtn">子どもを追加する</button>
+        </div>
+      </div>
+
+      <div class="panel preview-panel">
+        <div class="preview-head">
+          <h2 style="margin:0;">家系図プレビュー</h2>
+          <div class="btn-row" style="margin-top:0;">
+            <button type="button" id="downloadBtn">PNG保存</button>
+          </div>
+        </div>
+        <div class="preview-wrap">
+          <svg id="treeSvg" viewBox="0 0 900 900" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <div class="note">
+          <strong>2026.12.2 new!</strong><br>
+          ・市町村（大府市・知多市・東浦町）を追加しました<br>
+          ・KP（キーパーソン）を表示できるようになりました<br>
+          ・画面表示を見やすくしました
+        </div>
+      </div>
+    </div>
+  </div>
+<script>
+  const childrenArea = document.getElementById('childrenArea');
+  const treeSvg = document.getElementById('treeSvg');
+  let childCount = 0;
+
+  function addChild(data = {}) {
+    childCount += 1;
+    const childId = childCount;
+    const grandState = [];
+
+    const child = document.createElement('div');
+    child.className = 'child-card';
+    child.dataset.id = childCount;
+
+    child.innerHTML = `
+      <div class="child-top">
+        <div class="person-heading"><strong>子ども ${childCount}</strong><label class="kp-toggle"><input type="checkbox" class="childKP" ${data.kp ? 'checked' : ''}> KP</label></div>
+        <button type="button" class="light remove-child">削除</button>
+      </div>
+
+      <div class="field">
+        <label>性別</label>
+        <div class="inline">
+          <label><input type="radio" name="childGender${childCount}" value="male" ${data.gender !== 'female' ? 'checked' : ''}> 男性</label>
+          <label><input type="radio" name="childGender${childCount}" value="female" ${data.gender === 'female' ? 'checked' : ''}> 女性</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>生死</label>
+        <div class="inline">
+          <label><input type="radio" name="childAlive${childCount}" value="alive" ${data.alive !== 'dead' ? 'checked' : ''}> 存命</label>
+          <label><input type="radio" name="childAlive${childCount}" value="dead" ${data.alive === 'dead' ? 'checked' : ''}> 死亡</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>配偶者</label>
+        <div class="inline">
+          <label><input type="radio" name="childSpouse${childId}" value="no" ${data.hasSpouse !== 'yes' ? 'checked' : ''}> 無</label>
+          <label><input type="radio" name="childSpouse${childId}" value="yes" ${data.hasSpouse === 'yes' ? 'checked' : ''}> 有</label>
+        </div>
+      </div>
+      <div class="childFamilyFields" style="display:none;">
+        <div class="field">
+          <label>孫の人数</label>
+          <select class="childGrandChildrenCount">
+            <option value="0" ${(data.childrenCount || 0) === 0 ? 'selected' : ''}>0人</option>
+            <option value="1" ${(data.childrenCount || 0) === 1 ? 'selected' : ''}>1人</option>
+            <option value="2" ${(data.childrenCount || 0) === 2 ? 'selected' : ''}>2人</option>
+            <option value="3" ${(data.childrenCount || 0) === 3 ? 'selected' : ''}>3人</option>
+            <option value="4" ${(data.childrenCount || 0) === 4 ? 'selected' : ''}>4人</option>
+            <option value="5" ${(data.childrenCount || 0) === 5 ? 'selected' : ''}>5人</option>
+          </select>
+        </div>
+
+        <div class="grandChildrenGenderArea"></div>
+      </div>
+
+      <div class="field">
+  <label>市町村</label>
+  <select class="childCitySelect">
+    <option value="">選択してください</option>
+    <option value="半田市" ${(data.city || '') === '半田市' ? 'selected' : ''}>半田市</option>
+    <option value="常滑市" ${(data.city || '') === '常滑市' ? 'selected' : ''}>常滑市</option>
+    <option value="阿久比町" ${(data.city || '') === '阿久比町' ? 'selected' : ''}>阿久比町</option>
+    <option value="武豊町" ${(data.city || '') === '武豊町' ? 'selected' : ''}>武豊町</option>
+    <option value="美浜町" ${(data.city || '') === '美浜町' ? 'selected' : ''}>美浜町</option>
+    <option value="南知多町" ${(data.city || '') === '南知多町' ? 'selected' : ''}>南知多町</option>
+    <option value="大府市" ${(data.city || '') === '大府市' ? 'selected' : ''}>大府市</option>
+    <option value="知多市" ${(data.city || '') === '知多市' ? 'selected' : ''}>知多市</option>
+    <option value="東浦町" ${(data.city || '') === '東浦町' ? 'selected' : ''}>東浦町</option>
+    <option value="other" ${data.city && !['半田市','常滑市','阿久比町','武豊町','美浜町','南知多町','大府市','知多市','東浦町'].includes(data.city) ? 'selected' : ''}>その他</option>
+  </select>
+</div>
+
+<div class="field childCityOtherField" style="display:${data.city && !['半田市','常滑市','阿久比町','武豊町','美浜町','南知多町','大府市','知多市','東浦町'].includes(data.city) ? 'block' : 'none'};">
+  <label>その他の市町村</label>
+  <input class="childCityOther" type="text" value="${data.city && !['半田市','常滑市','阿久比町','武豊町','美浜町','南知多町','大府市','知多市','東浦町'].includes(data.city) ? data.city : ''}" placeholder="市町村名を入力" />
+</div>
+    `;
+
+    childrenArea.appendChild(child);
+const childCitySelect = child.querySelector('.childCitySelect');
+const childCityOtherField = child.querySelector('.childCityOtherField');
+
+function updateChildCityOther() {
+  if (!childCitySelect || !childCityOtherField) return;
+  childCityOtherField.style.display = childCitySelect.value === 'other' ? 'block' : 'none';
+}
+
+if (childCitySelect) {
+  childCitySelect.addEventListener('change', () => {
+    updateChildCityOther();
+    renderTree();
+  });
+}
+
+updateChildCityOther();
+    child.querySelector('.remove-child').addEventListener('click', () => {
+      child.remove();
+      renderTree();
+    });
+
+    const familyFields = child.querySelector('.childFamilyFields');
+    const familyYes = child.querySelector(`input[name="childSpouse${childId}"][value="yes"]`);
+    const familyNo = child.querySelector(`input[name="childSpouse${childId}"][value="no"]`);
+    const grandChildrenCountSelect = child.querySelector('.childGrandChildrenCount');
+    const grandChildrenGenderArea = child.querySelector('.grandChildrenGenderArea');
+
+    function updateFamilyFields() {
+      familyFields.style.display = familyYes.checked ? 'block' : 'none';
+    }
+
+    function updateGrandChildrenGenderFields() {
+      const count = Number(grandChildrenCountSelect.value || 0);
+      grandChildrenGenderArea.querySelectorAll('.field').forEach((field, i) => {
+        grandState[i] = {gender: field.querySelector('input[type="radio"]:checked')?.value || 'female'};
+      });
+      const saved = data.grandChildrenGenders || [];
+      grandChildrenGenderArea.innerHTML = '';
+
+      for (let i = 1; i <= count; i++) {
+        const gender = String(grandState[i - 1]?.gender || saved[i - 1] || 'female').trim().toLowerCase();
+        const field = document.createElement('div');
+        field.className = 'field';
+        field.innerHTML = `
+          <label>孫${i}の性別</label>
+          <div class="inline">
+            <label><input type="radio" name="grandGender${childId}_${i}" value="male" ${gender === 'male' ? 'checked' : ''}> 男</label>
+            <label><input type="radio" name="grandGender${childId}_${i}" value="female" ${gender === 'female' ? 'checked' : ''}> 女</label>
+          </div>
+        `;
+        grandChildrenGenderArea.appendChild(field);
+      }
+
+      grandChildrenGenderArea.querySelectorAll('input').forEach(input => {
+        input.addEventListener('change', renderTree);
+      });
+    }
+
+    familyYes.addEventListener('change', () => {
+      updateFamilyFields();
+      renderTree();
+    });
+    familyNo.addEventListener('change', () => {
+      updateFamilyFields();
+      renderTree();
+    });
+
+    if (grandChildrenCountSelect) {
+      grandChildrenCountSelect.addEventListener('change', () => {
+        updateGrandChildrenGenderFields();
+        renderTree();
+      });
+    }
+
+    child.querySelectorAll('input, select').forEach(el => {
+      el.addEventListener('input', renderTree);
+      el.addEventListener('change', renderTree);
+    });
+
+    updateFamilyFields();
+    updateGrandChildrenGenderFields();
+    renderTree();
+  }
+
+  function getRadioValue(name) {
+    const checked = document.querySelector(`input[name="${name}"]:checked`);
+    return checked ? checked.value : '';
+  }
+
+  function getFormData() {
+    const hasSpouse = getRadioValue('hasSpouse') === 'yes';
+
+    const children = Array.from(document.querySelectorAll('.child-card')).map(card => {
+      const id = card.dataset.id;
+      const grandChildrenCount = Number(card.querySelector('.childGrandChildrenCount')?.value || 0);
+      const grandChildrenGenders = [];
+
+      for (let i = 1; i <= grandChildrenCount; i++) {
+        const checked = card.querySelector(`input[name="grandGender${id}_${i}"]:checked`);
+        grandChildrenGenders.push(checked ? String(checked.value).trim().toLowerCase() : 'female');
+      }
+
+     return {
+  kp: card.querySelector('.childKP').checked,
+  gender: getRadioValue(`childGender${id}`),
+  alive: getRadioValue(`childAlive${id}`),
+  city: card.querySelector('.childCitySelect').value === 'other'
+  ? card.querySelector('.childCityOther').value
+  : card.querySelector('.childCitySelect').value,
+  hasSpouse: card.querySelector(`input[name="childSpouse${id}"]:checked`)?.value || 'no',
+  childrenCount: grandChildrenCount,
+  grandChildrenGenders: grandChildrenGenders
+};
+    });
+
+    return {
+      main: {
+        gender: getRadioValue('mainGender'),
+        city: document.getElementById('mainCitySelect').value === 'other'
+  ? document.getElementById('mainCityOther').value
+  : document.getElementById('mainCitySelect').value
+      },
+      spouse: hasSpouse ? {
+        
+        kp: document.getElementById('spouseKP').checked,
+        gender: getRadioValue('spouseGender'),
+        alive: getRadioValue('spouseAlive'),
+        memo: document.getElementById('spouseMemo').value
+      } : null,
+      children
+    };
+  }
+
+  function drawPerson(svg, x, y, person, options = {}) {
+    const size = 42;
+    const gender = String(person.gender || '').trim().toLowerCase();
+    const fill = person.alive === 'dead' ? '#7d7d7d' : '#ffffff';
+    const stroke = '#222';
+    const nameY = y + 46;
+    const cityY = options.isMain ? y + 48 : y + 40;
+
+    if (options.isMain) {
+      if (gender === 'male') {
+        const outer = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        outer.setAttribute('x', x - 28);
+        outer.setAttribute('y', y - 28);
+        outer.setAttribute('width', 56);
+        outer.setAttribute('height', 56);
+        outer.setAttribute('fill', '#ffffff');
+        outer.setAttribute('stroke', stroke);
+        outer.setAttribute('stroke-width', '4');
+        svg.appendChild(outer);
+
+        const inner = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        inner.setAttribute('x', x - 16);
+        inner.setAttribute('y', y - 16);
+        inner.setAttribute('width', 32);
+        inner.setAttribute('height', 32);
+        inner.setAttribute('fill', '#ffffff');
+        inner.setAttribute('stroke', stroke);
+        inner.setAttribute('stroke-width', '4');
+        svg.appendChild(inner);
+      } else {
+        const outer = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        outer.setAttribute('cx', x);
+        outer.setAttribute('cy', y);
+        outer.setAttribute('r', 28);
+        outer.setAttribute('fill', '#ffffff');
+        outer.setAttribute('stroke', stroke);
+        outer.setAttribute('stroke-width', '4');
+        svg.appendChild(outer);
+
+        const inner = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        inner.setAttribute('cx', x);
+        inner.setAttribute('cy', y);
+        inner.setAttribute('r', 16);
+        inner.setAttribute('fill', '#ffffff');
+        inner.setAttribute('stroke', stroke);
+        inner.setAttribute('stroke-width', '4');
+        svg.appendChild(inner);
+      }
+    } else if (gender === 'male') {
+      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      rect.setAttribute('x', x - size / 2);
+      rect.setAttribute('y', y - size / 2);
+      rect.setAttribute('width', size);
+      rect.setAttribute('height', size);
+      rect.setAttribute('fill', fill);
+      rect.setAttribute('stroke', stroke);
+      rect.setAttribute('stroke-width', '4');
+      svg.appendChild(rect);
+    } else {
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', x);
+      circle.setAttribute('cy', y);
+      circle.setAttribute('r', 21);
+      circle.setAttribute('fill', fill);
+      circle.setAttribute('stroke', stroke);
+      circle.setAttribute('stroke-width', '4');
+      svg.appendChild(circle);
+    }
+
+    if (person.kp) drawKP(svg, x, y, person.alive === 'dead');
+
+    if (person.city) {
+      const cityText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      cityText.setAttribute('x', x);
+      cityText.setAttribute('y', cityY);
+      cityText.setAttribute('text-anchor', 'middle');
+      cityText.setAttribute('font-size', '15');
+      cityText.textContent = person.city;
+      svg.appendChild(cityText);
+    }
+
+    if (person.memo) {
+      const memoText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      memoText.setAttribute('x', x);
+      memoText.setAttribute('y', y + 48);
+      memoText.setAttribute('text-anchor', 'middle');
+      memoText.setAttribute('font-size', '16');
+      memoText.setAttribute('font-weight', '400');
+      memoText.textContent = person.memo;
+      svg.appendChild(memoText);
+    }
+  }
+
+  function drawKP(svg, x, y, dead = false, small = false) {
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', x);
+    text.setAttribute('y', y);
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('dominant-baseline', 'central');
+    text.setAttribute('font-family', 'sans-serif');
+    text.setAttribute('font-size', small ? '16' : '18');
+    text.setAttribute('font-weight', '700');
+    text.setAttribute('fill', dead ? '#fff' : '#222');
+    text.textContent = 'KP';
+    svg.appendChild(text);
+  }
+
+  function drawGrandChild(svg, x, y, gender, kp = false) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const g = String(gender || '').trim().toLowerCase();
+
+    if (g === 'male') {
+      const rect = document.createElementNS(ns, 'rect');
+      rect.setAttribute('x', x - 18);
+      rect.setAttribute('y', y - 18);
+      rect.setAttribute('width', 36);
+      rect.setAttribute('height', 36);
+      rect.setAttribute('fill', '#ffffff');
+      rect.setAttribute('stroke', '#222');
+      rect.setAttribute('stroke-width', '4');
+      svg.appendChild(rect);
+    } else {
+      const circle = document.createElementNS(ns, 'circle');
+      circle.setAttribute('cx', x);
+      circle.setAttribute('cy', y);
+      circle.setAttribute('r', 18);
+      circle.setAttribute('fill', '#ffffff');
+      circle.setAttribute('stroke', '#222');
+      circle.setAttribute('stroke-width', '4');
+      svg.appendChild(circle);
+    }
+    if (kp) drawKP(svg, x, y, false, true);
+  }
+
+  function drawLine(svg, x1, y1, x2, y2, width = 4) {
+    const ns = 'http://www.w3.org/2000/svg';
+
+    if (x1 === x2) {
+      const rect = document.createElementNS(ns, 'rect');
+      rect.setAttribute('x', x1 - width / 2);
+      rect.setAttribute('y', Math.min(y1, y2) - width / 2);
+      rect.setAttribute('width', width);
+      rect.setAttribute('height', Math.abs(y2 - y1) + width);
+      rect.setAttribute('fill', '#222');
+      svg.appendChild(rect);
+      return;
+    }
+
+    if (y1 === y2) {
+      const rect = document.createElementNS(ns, 'rect');
+      rect.setAttribute('x', Math.min(x1, x2) - width / 2);
+      rect.setAttribute('y', y1 - width / 2);
+      rect.setAttribute('width', Math.abs(x2 - x1) + width);
+      rect.setAttribute('height', width);
+      rect.setAttribute('fill', '#222');
+      svg.appendChild(rect);
+      return;
+    }
+
+    const line = document.createElementNS(ns, 'line');
+    line.setAttribute('x1', x1);
+    line.setAttribute('y1', y1);
+    line.setAttribute('x2', x2);
+    line.setAttribute('y2', y2);
+    line.setAttribute('stroke', '#222');
+    line.setAttribute('stroke-width', width);
+    line.setAttribute('stroke-linecap', 'square');
+    svg.appendChild(line);
+  }
+  function renderTree() {
+    const data = getFormData();
+    treeSvg.innerHTML = '';
+
+
+
+    const mainY = 90;
+    const spouseY = 90;
+    const mainX = 380;
+const spouseX = 520;
+
+    if (data.spouse) {
+  drawPerson(treeSvg, spouseX, spouseY, data.spouse);
+  drawLine(treeSvg, mainX + 28, mainY, spouseX - 21, spouseY);
+}
+
+    drawPerson(treeSvg, mainX, mainY, data.main, { isMain: true });
+
+    if (data.children.length > 0) {
+  const centerX = data.spouse ? (spouseX + mainX) / 2 : mainX;
+  const childY = data.children.length === 1 ? 210 : 250;
+const jointY = data.children.length === 1 ? 165 : 185;
+
+ drawLine(treeSvg, centerX, mainY, centerX, jointY, 4);
+
+  const spacing = data.children.length === 1 ? 0 : 180;
+  const startX = centerX - ((data.children.length - 1) * spacing) / 2;
+  const childXs = data.children.map((_, i) => startX + i * spacing);
+
+  if (data.children.length > 1) {
+    drawLine(treeSvg, childXs[0], jointY, childXs[childXs.length - 1], jointY, 4);
+  }
+
+  data.children.forEach((child, index) => {
+    const x = childXs[index];
+
+    drawLine(treeSvg, x, jointY, x, childY - 21, 4);
+    drawPerson(treeSvg, x, childY, child);
+
+
+        if (child.hasSpouse === 'yes') {
+          const familyY = childY - 2;
+          const partnerX = x + 78;
+          const partnerY = familyY - 0;
+
+          if (child.hasSpouse === 'yes') {
+            const partner = {
+              name: '',
+              gender: child.gender === 'male' ? 'female' : 'male',
+              alive: 'alive',
+              city: ''
+            };
+
+            drawLine(treeSvg, x + 24, familyY, partnerX - 24, familyY, 3);
+            drawPerson(treeSvg, partnerX, partnerY, partner);
+          }
+
+          if (child.childrenCount > 0) {
+            const miniCenterX = child.hasSpouse === 'yes' ? (x + partnerX) / 2 : x;
+            const miniJointY = familyY + 54;
+            const miniChildY = familyY + 106;
+
+            drawLine(treeSvg, miniCenterX, familyY, miniCenterX, miniJointY, 3);
+
+            const miniSpacing = child.childrenCount === 1 ? 0 : 60;
+            const miniStartX = miniCenterX - ((child.childrenCount - 1) * miniSpacing) / 2;
+            const miniChildXs = Array.from({ length: child.childrenCount }, (_, i) => miniStartX + i * miniSpacing);
+
+            if (child.childrenCount > 1) {
+              drawLine(treeSvg, miniChildXs[0], miniJointY, miniChildXs[miniChildXs.length - 1], miniJointY, 3);
+            }
+
+            miniChildXs.forEach((cx, i) => {
+              drawLine(treeSvg, cx, miniJointY, cx, miniChildY - 18, 3);
+              const grandGender = String(child.grandChildrenGenders[i] || 'female').trim().toLowerCase();
+              drawGrandChild(treeSvg, cx, miniChildY, grandGender);
+            });
+          }
+        }
+      
+      });
+    }
+    const bounds = treeSvg.getBBox();
+    if (bounds.width && bounds.height) {
+      treeSvg.setAttribute('viewBox', `${bounds.x - 50} ${bounds.y - 50} ${bounds.width + 100} ${bounds.height + 100}`);
+    }
+  }
+function updateMainCityOther() {
+  const select = document.getElementById('mainCitySelect');
+  const otherField = document.getElementById('mainCityOtherField');
+  if (!select || !otherField) return;
+
+  otherField.style.display = select.value === 'other' ? 'block' : 'none';
+}
+  function updateSpouseGender() {
+    const gender = getRadioValue('mainGender') === 'male' ? 'female' : 'male';
+    document.querySelector(`input[name="spouseGender"][value="${gender}"]`).checked = true;
+    renderTree();
+  }
+
+  function updateSpouseVisibility() {
+    const hasSpouse = getRadioValue('hasSpouse');
+    document.getElementById('spouseFields').style.display = hasSpouse === 'yes' ? 'block' : 'none';
+    document.getElementById('spouseKPLabel').style.display = hasSpouse === 'yes' ? 'inline-flex' : 'none';
+    renderTree();
+  }
+
+function downloadPng() {
+  const bbox = treeSvg.getBBox();
+  const padding = 20;
+
+  const exportX = Math.max(0, bbox.x - padding);
+  const exportY = Math.max(0, bbox.y - padding);
+  const exportWidth = Math.ceil(bbox.width + padding * 2);
+  const exportHeight = Math.ceil(bbox.height + padding * 2);
+
+  const clonedSvg = treeSvg.cloneNode(true);
+  clonedSvg.setAttribute('viewBox', `${exportX} ${exportY} ${exportWidth} ${exportHeight}`);
+  clonedSvg.setAttribute('width', exportWidth);
+  clonedSvg.setAttribute('height', exportHeight);
+
+  const serializer = new XMLSerializer();
+  const svgData = serializer.serializeToString(clonedSvg);
+  const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(svgBlob);
+  const img = new Image();
+
+  img.onload = function () {
+    const canvas = document.createElement('canvas');
+    canvas.width = exportWidth;
+    canvas.height = exportHeight;
+
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0);
+
+    URL.revokeObjectURL(url);
+
+    const link = document.createElement('a');
+    link.download = 'kakeizu.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
+
+  img.src = url;
+}
+
+  document.getElementById('addChildBtn').addEventListener('click', () => addChild());
+  document.getElementById('downloadBtn').addEventListener('click', downloadPng);
+
+  document.querySelectorAll('input, select').forEach(el => {
+    el.addEventListener('input', renderTree);
+    el.addEventListener('change', renderTree);
+  });
+
+  document.querySelectorAll('input[name="hasSpouse"]').forEach(el => {
+    el.addEventListener('change', updateSpouseVisibility);
+  });
+  document.getElementById('mainCitySelect').addEventListener('change', () => {
+  updateMainCityOther();
+  renderTree();
+});
+
+document.getElementById('mainCityOther').addEventListener('input', renderTree);
+
+  document.querySelectorAll('input[name="mainGender"]').forEach(el => {
+    el.addEventListener('change', updateSpouseGender);
+  });
+
+  addChild();
+  updateSpouseGender();
+  updateSpouseVisibility();
+</script>
+  
+</body>
+</html>
