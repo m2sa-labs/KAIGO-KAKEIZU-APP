@@ -258,8 +258,8 @@ button:hover {
             <div class="field">
               <label>生死</label>
               <div class="inline">
-                <label><input type="radio" name="spouseAlive" value="alive" /> 存命</label>
-                <label><input type="radio" name="spouseAlive" value="dead" checked /> 死亡</label>
+                <label><input type="radio" name="spouseAlive" value="alive" checked /> 存命</label>
+                <label><input type="radio" name="spouseAlive" value="dead" /> 死亡</label>
               </div>
             </div>
             <div class="field">
@@ -774,6 +774,12 @@ function updateMainCityOther() {
 
   otherField.style.display = select.value === 'other' ? 'block' : 'none';
 }
+  function updateSpouseGender() {
+    const gender = getRadioValue('mainGender') === 'male' ? 'female' : 'male';
+    document.querySelector(`input[name="spouseGender"][value="${gender}"]`).checked = true;
+    renderTree();
+  }
+
   function updateSpouseVisibility() {
     const hasSpouse = getRadioValue('hasSpouse');
     document.getElementById('spouseFields').style.display = hasSpouse === 'yes' ? 'block' : 'none';
@@ -840,7 +846,12 @@ function downloadPng() {
 
 document.getElementById('mainCityOther').addEventListener('input', renderTree);
 
+  document.querySelectorAll('input[name="mainGender"]').forEach(el => {
+    el.addEventListener('change', updateSpouseGender);
+  });
+
   addChild();
+  updateSpouseGender();
   updateSpouseVisibility();
 </script>
   
